@@ -193,7 +193,7 @@ window.onload = async () => {
   if (dataParam) {
     try {
       // 【修正】安全に置き換えた記号を元に戻し、日本語のバイト配列として復元します
-      const safeBase64 = dataParam
+      let safeBase64 = dataParam
         .replace(/-/g, '+')
         .replace(/_/g, '/');
         while (safeBase64.length % 4) {
