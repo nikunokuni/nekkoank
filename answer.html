@@ -186,7 +186,7 @@
 <script>
 let survey = null;
 
-window.onload = () => {
+window.onload = async () => {
   const params = new URLSearchParams(window.location.search);
   const dataParam = params.get('d');
   
@@ -206,8 +206,26 @@ window.onload = () => {
       for (let i = 0; i < len; i++) {
         bytes[i] = binaryStr.charCodeAt(i);
       }
-      
-      survey = JSON.parse(new TextDecoder().decode(bytes));
+
+      const stream = new Blob([bytes]).stream();
+      const decompressedStream = stream.pipeThrough(new DecompressionStream('deflate'));
+      const buffer = await new Response(decompressedStream).arrayBuffer();
+      const compressed = JSON.parse(new TextDecoder().decode(buffer));
+
+      survey = {
+        title: compressed.t,
+        desc: compressed.d,
+        gasUrl: compressed.g,
+        sheetId: compressed.s,
+        sheetName: compressed.n || 'Sheet1',
+        questions: (compressed.q || []).map(q => ({
+          id: q.i,
+          text: q.x,
+          type: q.y,
+          options: q.o || [],
+          required: !!q.r
+        }))
+      };
     } catch (e) {
       console.error("アンケートデータの解析に失敗しました:", e);
     }
